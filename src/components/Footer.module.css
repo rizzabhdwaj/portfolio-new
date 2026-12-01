@@ -16,7 +16,7 @@
 
 [data-theme="dark"] .card {
   border-color: var(--border);
-  background: #151719;
+  background: var(--card);
 }
 
 .quoteSection {

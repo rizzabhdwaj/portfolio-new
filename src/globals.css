@@ -14,13 +14,14 @@
   --soft: #a6a79f;
 }
 [data-theme="dark"] {
-  --page: #1b1d1b;
-  --panel: #242624;
-  --ink: #e3e0d4;
-  --muted: #a6a79f;
-  --border: #66675f;
-  --line: #555750;
-  --soft: #8f9189;
+  --page: #181a1b;
+  --panel: #1b1d1e;
+  --card: #121414;
+  --ink: #d0ccc7;
+  --muted: #aca398;
+  --border: #70675b;
+  --line: #70675b;
+  --soft: #91877a;
 }
 
 
@@ -33,9 +34,8 @@ html {
 }
 
 html[data-theme="dark"] {
-  background-color: #1b1d1b;
-  background-image: radial-gradient(rgba(220, 218, 205, 0.055) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-color: var(--page);
+  background-image: none;
 }
 
 body {
@@ -60,7 +60,6 @@ h1,h2,h3 { font-family: 'VT323', monospace; font-size: 1.15em; letter-spacing: 0
 }
 
 [data-theme="dark"] .site {
-  background: var(--panel);
   border-color: var(--border);
   box-shadow: none;
 }

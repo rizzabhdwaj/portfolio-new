@@ -21,6 +21,7 @@
 
 [data-theme="dark"] .contactChip {
   border-color: var(--border);
+  background: transparent;
 }
 
 [data-theme="dark"] .contactChip:hover {

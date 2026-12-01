@@ -13,12 +13,12 @@
 }
 
 [data-theme="dark"] .projectCard {
-  background: #151719;
-  border-color: #555850;
+  background: var(--card);
+  border-color: var(--border);
 }
 
 [data-theme="dark"] .projectCard img {
-  border-bottom-color: #555850;
+  border-bottom-color: var(--border);
 }
 
 .projectCard img {
