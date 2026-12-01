@@ -17,6 +17,7 @@
     "express": "^5.2.1",
     "react": "latest",
     "react-dom": "latest",
+    "simple-icons": "^16.39.0",
     "vite": "latest"
   },
   "devDependencies": {
