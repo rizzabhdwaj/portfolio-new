@@ -16,6 +16,15 @@ interface ContributionData {
   weeks: ContributionWeek[]
 }
 
+interface RecentPush {
+  id: string
+  branch: string
+  repository: string
+  date: string
+  commitCount: number | null
+  url: string
+}
+
 const LEVEL_MAP: Record<string, number> = {
   NONE: 0,
   FIRST_QUARTILE: 1,
@@ -48,6 +57,55 @@ function getMonthLabels(weeks: ContributionWeek[]): (string | null)[] {
     }
     return null
   })
+}
+
+function formatPushAge(date: string): string {
+  const startOfDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const days = Math.max(0, (startOfDay(new Date()) - startOfDay(new Date(date))) / 86_400_000)
+  return days === 0 ? 'today' : `${days}d ago`
+}
+
+function RecentActivity() {
+  const [pushes, setPushes] = useState<RecentPush[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/github-recent-activity', { signal: controller.signal })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to fetch recent activity')
+        return res.json()
+      })
+      .then(setPushes)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+    return () => controller.abort()
+  }, [])
+
+  return (
+    <div className={styles.recentActivity}>
+      <h3 className={styles.activityHeading}>Recent activity</h3>
+      {pushes?.length ? (
+        <ul className={styles.activityList}>
+          {pushes.map(({ id, branch, repository, date, commitCount, url }) => (
+            <li key={id}>
+              <a className={styles.activityLink} href={url}>
+                Pushed{commitCount === null ? '' : ` ${commitCount} ${commitCount === 1 ? 'commit' : 'commits'}`} to {branch}
+              </a>
+              <div className={styles.activityMeta}>
+                {repository} · <time dateTime={date} title={new Date(date).toLocaleString()}>{formatPushAge(date)}</time>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.activityMeta} role="status">
+          {failed ? 'Recent activity is unavailable.' : pushes ? 'No recent public pushes.' : 'Loading recent activity…'}
+        </p>
+      )}
+    </div>
+  )
 }
 
 const GitHubContributions = () => {
@@ -148,6 +206,7 @@ const GitHubContributions = () => {
             </div>
           </>
         )}
+        <RecentActivity />
       </div>
     </section>
   )

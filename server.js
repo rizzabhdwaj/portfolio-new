@@ -8,6 +8,7 @@ const __dirname = dirname(__filename)
 
 const app = express()
 const PORT = process.env.PORT || 3000
+const GITHUB_USER = 'rizzabhdwaj'
 
 // --- GitHub contributions cache ---
 let cache = null
@@ -28,7 +29,7 @@ async function fetchContributions() {
 
   const query = `
     query {
-      user(login: "rizzabhdwaj") {
+      user(login: "${GITHUB_USER}") {
         contributionsCollection {
           contributionCalendar {
             totalContributions
@@ -98,6 +99,72 @@ app.get('/api/github-contributions', async (req, res) => {
   } catch (err) {
     console.error('GitHub contributions fetch failed:', err.message)
     res.status(502).json({ error: 'GitHub activity unavailable.' })
+  }
+})
+
+let pushCache
+let pushCacheExpires = 0
+let pushRequest
+const PUSH_CACHE_TTL = 10 * 60 * 1000
+
+async function fetchPublicGitHub(path) {
+  const res = await fetch(`https://api.github.com/${path}`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'portfolio' },
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!res.ok) throw new Error(`GitHub HTTP error ${res.status}`)
+  return res.json()
+}
+
+async function fetchRecentPushes() {
+  const events = await fetchPublicGitHub(`users/${GITHUB_USER}/events/public?per_page=100`)
+  const latest = events
+    .filter(event => event.type === 'PushEvent' && event.payload?.ref?.startsWith('refs/heads/'))
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, 3)
+
+  return Promise.all(latest.map(async event => {
+    const { before, head, ref } = event.payload
+    const repository = event.repo.name
+    const repoPath = repository.split('/').map(encodeURIComponent).join('/')
+    const branch = ref.slice('refs/heads/'.length)
+    const repoUrl = `https://github.com/${repoPath}`
+    const hasHead = /^[a-f0-9]{40}$/i.test(head) && !/^0+$/.test(head)
+    let commitCount = null
+    let url = hasHead ? `${repoUrl}/commit/${head}` : `${repoUrl}/tree/${encodeURIComponent(branch)}`
+
+    // Push events report the commit range, but no longer include a commit count.
+    if (hasHead && /^[a-f0-9]{40}$/i.test(before) && !/^0+$/.test(before)) {
+      const range = `${before}...${head}`
+      try {
+        const comparison = await fetchPublicGitHub(`repos/${repoPath}/compare/${range}?per_page=1`)
+        if (Number.isInteger(comparison.ahead_by) && comparison.ahead_by > 0) {
+          commitCount = comparison.ahead_by
+          url = `${repoUrl}/compare/${range}`
+        }
+      } catch {
+        // Keep the activity row if GitHub cannot compare the commits.
+      }
+    }
+
+    return { id: event.id, branch, repository, date: event.created_at, commitCount, url }
+  }))
+}
+
+app.get('/api/github-recent-activity', async (req, res) => {
+  try {
+    if (Date.now() >= pushCacheExpires) {
+      pushRequest ??= fetchRecentPushes().then(pushes => {
+        pushCache = pushes
+        pushCacheExpires = Date.now() + PUSH_CACHE_TTL
+      }).finally(() => { pushRequest = undefined })
+      await pushRequest
+    }
+    res.json(pushCache)
+  } catch (err) {
+    console.error('GitHub recent activity fetch failed:', err.message)
+    if (pushCache) return res.json(pushCache)
+    res.status(502).json({ error: 'GitHub recent activity unavailable.' })
   }
 })
 

@@ -149,6 +149,42 @@
   height: 10px;
 }
 
+.recentActivity {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.activityHeading {
+  margin-bottom: 8px;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.activityList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.activityLink {
+  font-size: 13px;
+}
+
+.activityLink:hover,
+.activityLink:focus-visible {
+  text-decoration: underline;
+}
+
+.activityMeta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .skeleton {
   display: flex;
   gap: 3px;
